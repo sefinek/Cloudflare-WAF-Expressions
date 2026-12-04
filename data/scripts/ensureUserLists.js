@@ -35,7 +35,7 @@ const FILES = [
 # Examples:
 #   Bypass for all zones:
 #     http.user_agent contains "Better Uptime Bot"
-#     ip.geoip.asnum eq 14618
+#     ip.src.asnum eq 14618
 #     ip.src eq 1.2.3.4
 #
 #   Bypass only for a specific zone (by name or zone ID):
@@ -72,7 +72,7 @@ const FILES = [
 # Examples:
 #   Block for all zones:
 #     http.user_agent contains "SomeBadBot"
-#     ip.geoip.asnum eq 12345
+#     ip.src.asnum eq 12345
 #     ip.src eq 1.2.3.4
 #
 #   Block only for a specific zone (by name or zone ID):

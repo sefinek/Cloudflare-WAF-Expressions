@@ -157,7 +157,8 @@
 (http.user_agent wildcard "*bomborabot*") or
 (http.user_agent wildcard "*br-crawler*") or
 (http.user_agent wildcard "*brightbot*") or
-(http.user_agent wildcard "*buck*") or
+(http.user_agent wildcard "*buck/*") or
+(http.user_agent wildcard "*buckyohare/*") or
 (http.user_agent wildcard "*bvbot*") or
 (http.user_agent wildcard "*bytespider*") or
 (http.user_agent wildcard "*ccbot*") or
@@ -223,8 +224,7 @@
 ## 🦕 Part 4 - Ancient browsers & IP blocklist<div id="part4"></div>
 > **Action:** Block
 ```
-(http.user_agent wildcard "*android 8*") or
-(http.user_agent wildcard "*chrome/17*") or
+(http.user_agent wildcard "*chrome/17.*") or
 (http.user_agent wildcard "*chrome/30*") or
 (http.user_agent wildcard "*chrome/31*") or
 (http.user_agent wildcard "*chrome/32*") or
@@ -253,7 +253,7 @@
 (http.user_agent wildcard "*chrome/68*") or
 (http.user_agent wildcard "*chrome/69*") or
 (http.user_agent wildcard "*chrome/71*") or
-(http.user_agent wildcard "*firefox/10*") or
+(http.user_agent wildcard "*firefox/10.*") or
 (http.user_agent wildcard "*firefox/45*") or
 (http.user_agent wildcard "*firefox/52*") or
 (http.user_agent wildcard "*firefox/57*") or
@@ -263,7 +263,7 @@
 (http.user_agent wildcard "*symbianos*") or
 (http.user_agent wildcard "*trident/*") or
 (ip.src.continent eq "T1" and http.host ne "blocklist.sefinek.net") or
-(ip.geoip.asnum in {10630 46851}) or
+(ip.src.asnum in {10630 46851}) or
 (ip.src in $sefinek_cf_waf)
 ```
 
@@ -271,12 +271,13 @@
 > **Action:** Managed Challenge
 ```
 (cf.waf.credential_check.password_leaked) or
-(http.referer contains "http://" and not http.referer contains "localhost" and not http.referer contains "127.0.0.1" and not cf.client.bot) or
+(starts_with(http.referer, "http://") and not http.referer contains "localhost" and not http.referer contains "127.0.0.1" and not cf.client.bot) or
 (url_decode(http.request.uri.path, "r") wildcard "*.php*" and not cf.client.bot) or
 (url_decode(http.request.uri.path, "r") wildcard "*/wp-admin*") or
 (url_decode(http.request.uri.path, "r") wildcard "*/wp-content*" and not cf.client.bot) or
 (url_decode(http.request.uri.path, "r") wildcard "*/wp-includes*" and not cf.client.bot) or
 (http.user_agent contains "Windows NT 5" and not cf.client.bot) or
+(http.user_agent wildcard "*android 8*" and not cf.client.bot) or
 (http.user_agent wildcard "*chrome/101*" and not cf.client.bot) or
 (http.user_agent wildcard "*chrome/103*" and not cf.client.bot) or
 (http.user_agent wildcard "*chrome/104*" and not cf.client.bot) or
@@ -319,5 +320,5 @@
 ```
 
 <div align="right">
-    <h4>📥 » Last update: 26.10.2026 (DD.MM.YYYY)</h4>
+    <h4>📥 » Last update: 04.12.2026 (DD.MM.YYYY)</h4>
 </div>
