@@ -26,14 +26,14 @@
     "update": "npm run pull && npm ci --omit=dev && pm2 restart cf-waf"
   },
   "dependencies": {
-    "axios": "^1.21.1",
-    "cron": "^4.4.1",
-    "nodemailer": "^10.6.1"
+    "axios": "^1.22.0",
+    "cron": "^4.4.2",
+    "nodemailer": "^10.6.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.15.0",
-    "globals": "^17.14.0"
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
   },
   "engines": {
     "node": ">=22.13.0"
