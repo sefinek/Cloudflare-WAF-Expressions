@@ -33,8 +33,8 @@ if (GIT_PULL_CRON !== undefined) {
 }
 
 // Cron jobs
-new CronJob(process.env.RULES_UPDATE_CRON || '0 9,15,18,22 * * *', updateWAFRules, null, true); // At 9:00, 15:00, 18:00 and 22:00.
-new CronJob('0 8,20 * * *', checkForUpdates, null, true); // At 8:00 and 20:00.
+CronJob.from({ cronTime: process.env.RULES_UPDATE_CRON || '0 9,15,18,22 * * *', onTick: updateWAFRules, start: true, waitForCompletion: true }); // At 9:00, 15:00, 18:00 and 22:00.
+CronJob.from({ cronTime: '0 8,20 * * *', onTick: checkForUpdates, start: true, waitForCompletion: true }); // At 8:00 and 20:00.
 
 // Run the jobs immediately
 void checkForUpdates();
