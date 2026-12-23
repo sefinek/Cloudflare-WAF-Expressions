@@ -4,3 +4,4 @@ data/rule-ids.json
 rules/my-lists
 waf-probe-results.md
 data/remote-rules
+data/ip-sources

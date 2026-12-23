@@ -1,7 +1,8 @@
 const log = require('../../scripts/log.js');
 
 const PHASE = 'http_request_firewall_custom';
-const PART_REGEX = /Part \d+/i;
+// Anchored to "<emoji> Part N - ", because every rule matching it is replaced and a user rule such as "Block Part 2 API" must survive
+const PART_REGEX = /^\P{L}*Part \d+ - /u;
 // Hard Ruleset Engine limit, identical on every plan (Free through Enterprise) - not something Cloudflare lets you raise.
 const MAX_EXPRESSION_LENGTH = 4096;
 

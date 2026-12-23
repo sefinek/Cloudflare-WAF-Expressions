@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.8.0 - 2026-12-23
+1. **An outage of SniffCat or AbuseIPDB no longer unblocks their IPs** - the last successfully downloaded copy (`data/ip-sources`) is used instead. If there is no copy yet, the list in Cloudflare is left unchanged.
+2. **Bots verified by Cloudflare are no longer blocked by the IP list** - SniffCat and AbuseIPDB sometimes report IPs of legitimate crawlers, so Part 4 now uses `ip.src in $sefinek_cf_waf and not cf.client.bot`.
+3. The IP list is now replaced in one operation instead of delete + add, so a rejected request no longer leaves it incomplete.
+4. Invalid lines in `rules/my-lists/ip-blocklist.txt` are skipped with a warning, and a failed IP list sync no longer stops the rules from being updated.
+5. Fixed rule updates when IP list sync is disabled (empty `CF_IP_BLOCKLIST_NAME` or `CF_ACCOUNT_ID`) - Part 4 no longer references a list that does not exist.
+6. Custom dashboard rules with "Part N" inside their name (e.g. "Block Part 2 API") are no longer treated as managed and removed.
+7. A Part left empty by `PHP_SUPPORT` or `WORDPRESS_SUPPORT` is now dropped instead of becoming `(true)`, which would match all traffic.
+
+
 ## v3.7.1 - 2026-11-22
 1. Removed the deprecated `axios-retry` dependency. Failed requests are no longer retried automatically.
 2. Refactored [data/services/axios.js](data/services/axios.js): the Cloudflare, SniffCat and AbuseIPDB clients are now created by one shared factory instead of three copies of the same code and counters. The exported API is unchanged.

@@ -29,6 +29,10 @@ Cloudflare allows up to 10,000 entries per list. Each integration can be configu
 
 Without `SNIFFCAT_API_TOKEN` and `ABUSEIPDB_API_KEY`, both integrations are skipped and only the [static list](rules/ip-blocklist.txt) is used.
 
+If either service is unavailable, the script uses the last successfully downloaded copy, so an outage never unblocks its addresses.
+
+Bots verified by Cloudflare (`cf.client.bot`) are not blocked by the IP list, even if their addresses are on it.
+
 
 ## 🛡️ What Can This List Block?
 | Part (1-5)                                                                                                                                  | Description                                                                                                                 | Action            |

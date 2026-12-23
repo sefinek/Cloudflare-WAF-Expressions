@@ -266,7 +266,7 @@
 (http.user_agent wildcard "*trident/*") or
 (ip.src.continent eq "T1" and http.host ne "blocklist.sefinek.net") or
 (ip.src.asnum in {10630 46851}) or
-(ip.src in $sefinek_cf_waf)
+(ip.src in $sefinek_cf_waf and not cf.client.bot)
 ```
 
 ## 🗑️ Part 5 - Deprecated browsers & CMS<div id="part5"></div>

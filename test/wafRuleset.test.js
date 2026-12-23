@@ -42,6 +42,7 @@ describe('isManagedDescription', () => {
 
 	test('does not flag unrelated user rules', () => {
 		assert.equal(isManagedDescription('My custom dashboard rule'), false);
+		assert.equal(isManagedDescription('Block spare Part 2 API'), false);
 	});
 });
 

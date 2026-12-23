@@ -46,8 +46,8 @@ const parseExpressions = (text, { php = envFlag('PHP_SUPPORT'), wp = envFlag('WO
 			cleaned = cleaned.replace(/\s+(?:or|and)\s+(?:or|and)\s+/gi, ' or '); // Fix double operators
 			cleaned = cleaned.trim();
 
-			// Handle edge case where expression becomes empty or invalid
-			if (!cleaned || cleaned === 'or' || cleaned === 'and') cleaned = '(true)';
+			// Left empty so that the caller drops the block; a placeholder such as (true) would match all traffic
+			if (cleaned === 'or' || cleaned === 'and') cleaned = '';
 		}
 
 		return {
@@ -75,9 +75,12 @@ module.exports = async (filePath = 'rules/expressions.md', overrides = {}) => {
 		// Extract expressions
 		let data = await fs.readFile(filePath, 'utf8');
 
-		// Replace hardcoded IP list name with the configured one
-		const listName = process.env.CF_IP_BLOCKLIST_NAME || process.env.CF_IP_LIST_NAME || 'sefinek_cf_waf';
-		data = data.replace(/ip\.src in \$\w+/g, `ip.src in $${listName}`);
+		// Replace the hardcoded IP list name with the configured one. Without IP list sync the list does not exist,
+		// and Cloudflare rejects the whole rule set if any rule references an unknown list.
+		const listName = process.env.CF_IP_BLOCKLIST_NAME || process.env.CF_IP_LIST_NAME;
+		data = listName && process.env.CF_ACCOUNT_ID
+			? data.replace(/ip\.src in \$\w+/g, () => `ip.src in $${listName}`)
+			: data.replace(/\s+or\s*\(ip\.src in \$\w+[^()]*\)|\(ip\.src in \$\w+[^()]*\)\s*or\s*/g, '');
 
 		const parsed = parseExpressions(data, { php, wp });
 		if (!parsed.length) {

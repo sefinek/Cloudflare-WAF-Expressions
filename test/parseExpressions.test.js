@@ -26,8 +26,10 @@ const run = async ({ php = 'false', wp = 'false', list = 'sefinek_cf_waf' } = {}
 };
 
 before(() => process.chdir(path.join(__dirname, '..')));
+process.env.CF_ACCOUNT_ID = 'account';
 
 afterEach(() => {
+	process.env.CF_ACCOUNT_ID = 'account';
 	process.env.PHP_SUPPORT = 'false';
 	process.env.WORDPRESS_SUPPORT = 'false';
 	process.env.CF_IP_BLOCKLIST_NAME = 'sefinek_cf_waf';
@@ -101,6 +103,20 @@ describe('parseExpressions', () => {
 		const overridden = joinExpressions(await parseExpressions('rules/expressions.md', { php: true, wp: true }));
 		assert.ok(!overridden.includes('.php*'));
 		assert.ok(!overridden.includes('/wp-admin'));
+	});
+
+	for (const variable of ['CF_IP_BLOCKLIST_NAME', 'CF_ACCOUNT_ID']) {
+		test(`does not reference an IP list when ${variable} is empty`, async () => {
+			if (variable === 'CF_ACCOUNT_ID') process.env.CF_ACCOUNT_ID = '';
+			const result = await run(variable === 'CF_IP_BLOCKLIST_NAME' ? { list: '' } : {});
+			assert.ok(!joinExpressions(result).includes('ip.src in $'));
+			assert.ok(result[4].expressions.endsWith('(ip.src.asnum in {10630 46851})'));
+		});
+	}
+
+	test('a block left without conditions becomes empty instead of matching all traffic', () => {
+		const text = '## Part 9\n> **Action:** Block\n```\n(http.request.uri.path wildcard "*.php*")\n```\n';
+		assert.equal(parseExpressions.parse(text, { php: true })[0].expressions, '');
 	});
 
 	test('CF_IP_BLOCKLIST_NAME is injected into the expressions', async () => {

@@ -29,7 +29,8 @@ const validateExpressions = text => {
 	if (format === null) return 'missing <!-- rules-format: N --> marker';
 	if (format > SUPPORTED_FORMAT) return `rules format ${format} requires a newer version of the script (this one supports format ${SUPPORTED_FORMAT}). Run 'npm run update'`;
 
-	const blocks = parseExpressions(text);
+	// Validated without the PHP/WordPress filters, which may legitimately leave a block empty
+	const blocks = parseExpressions(text, { php: false, wp: false });
 	if (!blocks.length) return 'no rule blocks found';
 
 	const invalid = blocks.find(block => !block.name || !block.action || !block.expressions);
@@ -209,6 +210,7 @@ const sourceUrl = (RULES_SOURCE_URL ?? DEFAULT_SOURCE_URL).trim().replace(/\/+$/
 module.exports = {
 	...createRemoteRules({ apiUrl, sourceUrl }),
 	createRemoteRules,
+	isIPOrCIDR,
 	validateExpressions,
 	validateBlocklist,
 	SUPPORTED_FORMAT,

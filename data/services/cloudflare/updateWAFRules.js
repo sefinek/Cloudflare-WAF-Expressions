@@ -242,7 +242,10 @@ module.exports = async () => {
 
 		if (!await getVariant({ php: isGlobalFlag('PHP_SUPPORT'), wp: isGlobalFlag('WORDPRESS_SUPPORT') })) return log('No expressions found.', 3);
 
-		await syncIPList();
+		await syncIPList().catch(err => {
+			const body = err.response?.data ?? err.cause?.response?.data;
+			log(`IP list sync failed, continuing with the rules: ${err.message}${body ? ` - ${JSON.stringify(body)}` : ''}`, 3);
+		});
 
 		const cache = await loadCache();
 		const excludedZones = (process.env.EXCLUDED_ZONES || '').split(',').map(s => s.trim()).filter(Boolean);

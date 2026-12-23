@@ -139,22 +139,34 @@ const getAllListItems = async listId => {
 };
 
 const readIPsFromFile = async filePath => {
+	let content;
 	try {
-		const content = await fs.readFile(filePath, 'utf8');
-		return content.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+		content = await fs.readFile(filePath, 'utf8');
 	} catch (err) {
 		if (err.code === 'ENOENT') return [];
 		throw err;
 	}
+
+	const entries = content.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+	const invalid = entries.filter(entry => !remoteRules.isIPOrCIDR(entry));
+	if (invalid.length) log(`Skipped ${invalid.length} invalid ${pluralize(invalid.length, 'line')} in ${filePath}: ${invalid.slice(0, 5).map(entry => `"${entry}"`).join(', ')}`, 2);
+	return entries.filter(entry => remoteRules.isIPOrCIDR(entry));
 };
 
-const readIPs = async maxListSize => {
-	const [builtinIPs, userIPs, sniffcatIPs, abuseIPDBIPs] = await Promise.all([
+// Returns null when a source is down and has no local copy, because syncing without it would unblock all of its IPs.
+// An empty list has nothing to unblock, so it is filled with whatever is available.
+const readIPs = async (maxListSize, isListEmpty) => {
+	const [builtinIPs, userIPs, fetchedSniffcat, fetchedAbuseIPDB] = await Promise.all([
 		readIPsFromFile(remoteRules.getPath('ip-blocklist.txt')),
 		readIPsFromFile(USER_IP_LIST_PATH),
 		fetchSniffCatIPs(),
 		fetchAbuseIPDBIPs(),
 	]);
+
+	if ((!fetchedSniffcat || !fetchedAbuseIPDB) && !isListEmpty) return null;
+
+	const sniffcatIPs = fetchedSniffcat ?? [];
+	const abuseIPDBIPs = fetchedAbuseIPDB ?? [];
 
 	// Built-in, custom, and SniffCat IPs are always kept in full; AbuseIPDB (the largest,
 	// most elastic source) is trimmed from the tail (lowest confidence first) if the
@@ -198,37 +210,35 @@ module.exports = async () => {
 	const listId = await getOrCreateList(cache, allLists);
 	const maxListSize = resolveMaxListSize(allLists, listId, enterprise ? ENTERPRISE_ITEM_CAP : DEFAULT_ITEM_CAP);
 
-	const [desiredIPs, currentItems] = await Promise.all([
-		readIPs(maxListSize).then(ips => new Set(ips)),
+	const isListEmpty = !allLists.find(l => l.id === listId)?.num_items;
+
+	const [ips, currentItems] = await Promise.all([
+		readIPs(maxListSize, isListEmpty),
 		getAllListItems(listId),
 	]);
 
-	const currentMap = new Map(currentItems.map(item => [item.ip, item.id]));
-	const toAdd = [...desiredIPs].filter(ip => !currentMap.has(ip));
-	const toDelete = currentItems
-		.filter(item => !desiredIPs.has(item.ip))
-		.map(item => ({ id: item.id }));
-
-	log(`CF list: ${currentItems.length} IPs | diff: +${toAdd.length} to add / -${toDelete.length} to remove`);
-
-	if (toDelete.length > 0) {
-		log(`Removing ${toDelete.length} stale ${pluralize(toDelete.length, 'IP')} (no longer in desired list)...`);
-		const { data } = await axiosCf.delete(`/accounts/${CF_ACCOUNT_ID}/rules/lists/${listId}/items`, { data: { items: toDelete } });
-		if (!data.success) throw new Error(`Failed to delete items: ${JSON.stringify(data.errors)}`);
-		await waitForBulkOperation(data.result.operation_id);
+	if (!ips) {
+		log(`IP list sync skipped, '${LIST_NAME}' keeps its current ${currentItems.length} ${pluralize(currentItems.length, 'IP')}`, 2);
+		await saveCache(cache);
+		return;
 	}
 
-	if (toAdd.length > 0) {
-		log(`Adding ${toAdd.length} new ${pluralize(toAdd.length, 'IP')}...`);
-		const { data } = await axiosCf.post(`/accounts/${CF_ACCOUNT_ID}/rules/lists/${listId}/items`, toAdd.map(ip => ({ ip })));
-		if (!data.success) throw new Error(`Failed to add items: ${JSON.stringify(data.errors)}`);
-		await waitForBulkOperation(data.result.operation_id);
-	}
+	const desiredIPs = new Set(ips);
+	const currentIPs = new Set(currentItems.map(item => item.ip));
+	const added = ips.filter(ip => !currentIPs.has(ip)).length;
+	const removed = currentItems.filter(item => !desiredIPs.has(item.ip)).length;
 
-	if (toAdd.length === 0 && toDelete.length === 0) {
+	log(`CF list: ${currentItems.length} IPs | diff: +${added} to add / -${removed} to remove`);
+
+	if (added === 0 && removed === 0) {
 		log('IP list is already up-to-date', 1);
 	} else {
-		const message = `IP list synced: +${toAdd.length} added / -${toDelete.length} removed`;
+		// One replace operation instead of delete + add: a rejected request leaves the current list untouched
+		const { data } = await axiosCf.put(`/accounts/${CF_ACCOUNT_ID}/rules/lists/${listId}/items`, ips.map(ip => ({ ip })));
+		if (!data.success) throw new Error(`Failed to replace items: ${JSON.stringify(data.errors)}`);
+		await waitForBulkOperation(data.result.operation_id);
+
+		const message = `IP list synced: +${added} added / -${removed} removed`;
 		log(message, 1);
 		log.notify(message);
 	}
