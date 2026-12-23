@@ -171,13 +171,13 @@
 (http.user_agent wildcard "*domainstatsbot*") or
 (http.user_agent wildcard "*domcopbot*") or
 (http.user_agent wildcard "*dotbot*") or
+(http.user_agent wildcard "*elevenlabscrawler*") or
 (http.user_agent wildcard "*embeddedbrowser*" and not http.host contains "api." and not starts_with(http.host, "api-") and not http.host contains "cdn." and http.host ne "blocklist.sefinek.net") or
 (http.user_agent wildcard "*globalping*") or
 (http.user_agent wildcard "*go-http-client*" and not http.host contains "api." and not starts_with(http.host, "api-") and not http.host contains "cdn." and http.host ne "blocklist.sefinek.net") or
 (http.user_agent wildcard "*gulperbot*") or
 (http.user_agent wildcard "*headless*" and not http.host contains "api." and not starts_with(http.host, "api-") and not http.host contains "cdn." and http.host ne "blocklist.sefinek.net") or
 (http.user_agent wildcard "*httrack*") or
-(http.user_agent wildcard "*iboubot*") or
 (http.user_agent wildcard "*intelx.io*") or
 (http.user_agent wildcard "*internet-structure*") or
 (http.user_agent wildcard "*internetmeasurement*") or
@@ -186,6 +186,7 @@
 (http.user_agent wildcard "*magpie-crawler*") or
 (http.user_agent wildcard "*masscan*") or
 (http.user_agent wildcard "*megaindex*") or
+(http.user_agent wildcard "*mirendilbot*") or
 (http.user_agent wildcard "*mj12bot*") or
 (http.user_agent wildcard "*moe-downloader*") or
 (http.user_agent wildcard "*mozilla/4*") or
@@ -204,6 +205,7 @@
 (http.user_agent wildcard "*scrapy*") or
 (http.user_agent wildcard "*semantic-visions*") or
 (http.user_agent wildcard "*semanticbot*") or
+(http.user_agent wildcard "*serankingbacklinksbot*") or
 (http.user_agent wildcard "*serpstatbot*") or
 (http.user_agent wildcard "*shapbot*") or
 (http.user_agent wildcard "*sleepbot*") or
@@ -275,7 +277,7 @@
 (url_decode(http.request.uri.path, "r") wildcard "*.php*" and not cf.client.bot) or
 (url_decode(http.request.uri.path, "r") wildcard "*/wp-admin*") or
 (url_decode(http.request.uri.path, "r") wildcard "*/wp-content*" and not cf.client.bot) or
-(url_decode(http.request.uri.path, "r") wildcard "*/wp-includes*" and not cf.client.bot) or
+(url_decode(http.request.uri.path, "r") wildcard "*/wp-includes*" and not cf.client.bot or http.request.uri.path wildcard "*/wp-json*" and not cf.client.bot or http.request.uri.path wildcard "*/wp-login*" and not cf.client.bot or http.request.uri.path wildcard "*/wp-config*" and not cf.client.bot or http.request.uri.path wildcard "*/xmlrpc*" and not cf.client.bot or http.request.uri.query wildcard "*rest_route=*" and not cf.client.bot) or
 (http.user_agent contains "Windows NT 5" and not cf.client.bot) or
 (http.user_agent wildcard "*android 8*" and not cf.client.bot) or
 (http.user_agent wildcard "*chrome/101*" and not cf.client.bot) or
@@ -320,5 +322,5 @@
 ```
 
 <div align="right">
-    <h4>📥 » Last update: 04.12.2026 (DD.MM.YYYY)</h4>
+    <h4>📥 » Last update: 23.12.2026 (DD.MM.YYYY)</h4>
 </div>

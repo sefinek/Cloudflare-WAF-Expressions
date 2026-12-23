@@ -55,8 +55,13 @@ describe('parseExpressions', () => {
 		});
 	}
 
-	test('WORDPRESS_SUPPORT removes wp-admin, wp-content and wp-includes', async () => {
+	test('WORDPRESS_SUPPORT removes all WordPress conditions', async () => {
+		const withoutWordPress = joinExpressions(await run({ php: 'true', wp: 'false' }));
 		const all = joinExpressions(await run({ php: 'true', wp: 'true' }));
+		for (const fragment of ['/wp-json', '/wp-login', '/wp-config', '/xmlrpc', 'rest_route=']) {
+			assert.ok(withoutWordPress.includes(fragment), fragment);
+			assert.ok(!all.includes(fragment), fragment);
+		}
 		assert.ok(!all.includes('/wp-content'));
 		assert.ok(!all.includes('/wp-includes'));
 		assert.ok(!all.includes('/wp-admin'));
@@ -67,8 +72,12 @@ describe('parseExpressions', () => {
 			const baseline = await run();
 			const result = await run(flags);
 			const phpClause = '(url_decode(http.request.uri.path, "r") wildcard "*.php*" and not cf.client.bot)';
-			const wpClauses = ['admin', 'content', 'includes'].map(directory =>
-				`(url_decode(http.request.uri.path, "r") wildcard "*/wp-${directory}*"${directory === 'admin' ? '' : ' and not cf.client.bot'})`);
+			// The extra WordPress conditions must stay inside the wp-includes clause: parsers up to v3.7.1 do not strip them as standalone clauses.
+			const wpClauses = [
+				'(url_decode(http.request.uri.path, "r") wildcard "*/wp-admin*")',
+				'(url_decode(http.request.uri.path, "r") wildcard "*/wp-content*" and not cf.client.bot)',
+				'(url_decode(http.request.uri.path, "r") wildcard "*/wp-includes*" and not cf.client.bot or http.request.uri.path wildcard "*/wp-json*" and not cf.client.bot or http.request.uri.path wildcard "*/wp-login*" and not cf.client.bot or http.request.uri.path wildcard "*/wp-config*" and not cf.client.bot or http.request.uri.path wildcard "*/xmlrpc*" and not cf.client.bot or http.request.uri.query wildcard "*rest_route=*" and not cf.client.bot)',
+			];
 			const all = joinExpressions(baseline);
 			for (const clause of [phpClause, ...wpClauses]) assert.ok(all.includes(clause), clause);
 
