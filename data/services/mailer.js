@@ -37,9 +37,5 @@ module.exports = async allAlerts => {
 	if (body.length > BODY_LIMIT) body = `${body.slice(0, BODY_LIMIT - 3)}...`;
 	const text = `${body}\n\n${name} v${version} - ${REPO_URL}`;
 
-	try {
-		await transport.sendMail({ from, to, subject, text });
-	} catch (err) {
-		console.error(`[X] Failed to send alert email: ${err.message}`);
-	}
+	await transport.sendMail({ from, to, subject, text });
 };

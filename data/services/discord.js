@@ -34,6 +34,6 @@ module.exports = async allAlerts => {
 			}],
 		});
 	} catch (err) {
-		console.error(`[X] Failed to send Discord alert: ${err.response?.data ? JSON.stringify(err.response.data) : err.message}`);
+		throw new Error(err.response?.data ? JSON.stringify(err.response.data) : err.message, { cause: err });
 	}
 };

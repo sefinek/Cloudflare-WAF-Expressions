@@ -1,5 +1,6 @@
 const fs = require('node:fs/promises');
 const log = require('./log.js');
+const { getIPListName } = require('../services/cloudflare/ipList.js');
 
 const PATTERN = /##\s*([^<\n]*)[^\n]*\n> \*\*Action:\*\* ([^\n]*)\n+```([\s\S]*?)```/gi;
 
@@ -77,7 +78,7 @@ module.exports = async (filePath = 'rules/expressions.md', overrides = {}) => {
 
 		// Replace the hardcoded IP list name with the configured one. Without IP list sync the list does not exist,
 		// and Cloudflare rejects the whole rule set if any rule references an unknown list.
-		const listName = process.env.CF_IP_BLOCKLIST_NAME || process.env.CF_IP_LIST_NAME;
+		const listName = getIPListName();
 		data = listName && process.env.CF_ACCOUNT_ID
 			? data.replace(/ip\.src in \$\w+/g, () => `ip.src in $${listName}`)
 			: data.replace(/\s+or\s*\(ip\.src in \$\w+[^()]*\)|\(ip\.src in \$\w+[^()]*\)\s*or\s*/g, '');

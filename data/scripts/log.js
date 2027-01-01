@@ -11,18 +11,46 @@ const LEVELS = {
 const RESET = '\x1b[0m';
 
 const FLUSH_DELAY_MS = 30000;
+const MAX_SEND_ATTEMPTS = 5;
 // Independent per-channel queues + retry state, so a failure on one channel (e.g. Discord webhook down)
 // never causes a re-send to a channel that already succeeded (e.g. duplicate emails).
-let mailQueue = [];
-let discordQueue = [];
+const channels = [
+	{ name: 'alert email', send: sendAlertEmail, queue: [], failures: 0 },
+	{ name: 'Discord alert', send: sendDiscordAlert, queue: [], failures: 0 },
+];
 let flushTimer = null;
 // Tracks the in-progress flush so a shutdown signal awaits the already-dispatched network requests
 // instead of racing them - calling flushNow() again while one is in flight just returns the same promise.
 let inFlight = null;
 
-function scheduleFlush() {
+function scheduleFlush(delay = FLUSH_DELAY_MS) {
 	if (flushTimer) clearTimeout(flushTimer);
-	flushTimer = setTimeout(() => flushNow().catch(() => undefined), FLUSH_DELAY_MS);
+	flushTimer = setTimeout(() => flushNow().catch(() => undefined), delay);
+}
+
+function queueAlert(alert) {
+	for (const channel of channels) channel.queue.push(alert);
+	scheduleFlush();
+}
+
+async function sendQueued(channel) {
+	const batch = channel.queue;
+	if (!batch.length) return;
+	channel.queue = [];
+
+	try {
+		await channel.send(batch);
+		channel.failures = 0;
+	} catch (err) {
+		channel.failures++;
+		if (channel.failures < MAX_SEND_ATTEMPTS) {
+			channel.queue = batch.concat(channel.queue);
+			console.error(`[X] Failed to send ${channel.name} (attempt ${channel.failures}/${MAX_SEND_ATTEMPTS}): ${err.message}`);
+		} else {
+			channel.failures = 0;
+			console.error(`[X] Failed to send ${channel.name} after ${MAX_SEND_ATTEMPTS} attempts, dropping ${batch.length} queued: ${err.message}`);
+		}
+	}
 }
 
 function flushNow() {
@@ -32,28 +60,17 @@ function flushNow() {
 		clearTimeout(flushTimer);
 		flushTimer = null;
 	}
-	if (!mailQueue.length && !discordQueue.length) return Promise.resolve();
+	if (!channels.some(channel => channel.queue.length)) return Promise.resolve();
 
-	const mailBatch = mailQueue;
-	const discordBatch = discordQueue;
-	mailQueue = [];
-	discordQueue = [];
-
-	inFlight = Promise.allSettled([
-		mailBatch.length ? sendAlertEmail(mailBatch) : Promise.resolve(),
-		discordBatch.length ? sendDiscordAlert(discordBatch) : Promise.resolve(),
-	]).then(([emailResult, discordResult]) => {
-		if (emailResult.status === 'rejected') {
-			console.error(`[X] Failed to send alert email: ${emailResult.reason?.message}`);
-			mailQueue = mailBatch.concat(mailQueue);
-		}
-		if (discordResult.status === 'rejected') {
-			console.error(`[X] Failed to send Discord alert: ${discordResult.reason?.message}`);
-			discordQueue = discordBatch.concat(discordQueue);
-		}
-	}).finally(() => {
+	inFlight = Promise.all(channels.map(sendQueued)).finally(() => {
 		inFlight = null;
-		if (mailQueue.length || discordQueue.length) scheduleFlush();
+		const pending = channels.filter(channel => channel.queue.length);
+		if (!pending.length) return;
+
+		const failures = Math.min(...pending.map(channel => channel.failures));
+		scheduleFlush(FLUSH_DELAY_MS * 2 ** Math.max(0, failures - 1));
+		// A pending retry must not keep a finished CLI tool running
+		if (failures > 0) flushTimer.unref();
 	});
 
 	return inFlight;
@@ -78,20 +95,10 @@ module.exports = (msg, type = 0) => {
 	const output = 'pm_id' in process.env ? `${label} ${msg}` : `${color}${label} ${msg}${RESET}`;
 	console[method](output);
 
-	if (type === 2 || type === 3) {
-		const alert = { type, msg: String(msg) };
-		mailQueue.push(alert);
-		discordQueue.push(alert);
-		scheduleFlush();
-	}
+	if (type === 2 || type === 3) queueAlert({ type, msg: String(msg) });
 };
 
-module.exports.notify = msg => {
-	const alert = { type: 1, msg: String(msg) };
-	mailQueue.push(alert);
-	discordQueue.push(alert);
-	scheduleFlush();
-};
+module.exports.notify = msg => queueAlert({ type: 1, msg: String(msg) });
 
 // Lets short-lived CLI tools flush pending alerts immediately instead of waiting out the 30s batch delay
 module.exports.flush = shutdownFlush;

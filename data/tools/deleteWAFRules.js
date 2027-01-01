@@ -4,6 +4,9 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { axiosCf } = require('../services/axios.js');
 const { PHASE, isManagedDescription, passthroughRule } = require('../services/cloudflare/wafRuleset.js');
+const { isManagedIPList } = require('../services/cloudflare/ipList.js');
+const fetchZones = require('../services/cloudflare/zones.js');
+const { load: loadCache } = require('../services/ruleCache.js');
 const log = require('../scripts/log.js');
 const pluralize = require('../scripts/pluralize.js');
 
@@ -16,11 +19,9 @@ const ask = q => rl.question(q).then(a => ['y', 'yes'].includes(a.trim().toLower
 const getZones = async () => {
 	log('Fetching zones...');
 
-	const { data } = await axiosCf.get('/zones');
-	if (!data.success) throw new Error(`Failed to fetch zones: ${JSON.stringify(data.errors)}`);
-
-	log(`Found ${data.result.length} ${pluralize(data.result.length, 'zone')}: ${data.result.map(z => z.name).join(', ')}`, 1);
-	return data.result;
+	const zones = await fetchZones();
+	log(`Found ${zones.length} ${pluralize(zones.length, 'zone')}: ${zones.map(z => z.name).join(', ')}`, 1);
+	return zones;
 };
 
 const getEntrypoint = async zoneId => {
@@ -40,7 +41,8 @@ const getIPLists = async () => {
 	log('Fetching IP lists...');
 	const { data } = await axiosCf.get(`/accounts/${CF_ACCOUNT_ID}/rules/lists`);
 	if (!data.success) throw new Error(`Failed to fetch lists: ${JSON.stringify(data.errors)}`);
-	return data.result.filter(l => l.kind === 'ip');
+	const { ipListId } = await loadCache();
+	return data.result.filter(l => isManagedIPList(l, ipListId));
 };
 
 (async () => {

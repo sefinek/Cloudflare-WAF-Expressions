@@ -179,7 +179,10 @@ const createRemoteRules = ({ apiUrl, sourceUrl, dir = 'data/remote-rules', http 
 	};
 
 	const sync = async () => {
-		if (!apiUrl && !sourceUrl) return;
+		if (!apiUrl && !sourceUrl) {
+			log('Rule downloads are disabled (NODE_ENV=development or empty RULES_API_URL and RULES_SOURCE_URL), using the local files from rules/');
+			return;
+		}
 
 		await fsp.mkdir(dir, { recursive: true });
 		const state = await loadState();
@@ -203,13 +206,18 @@ const createRemoteRules = ({ apiUrl, sourceUrl, dir = 'data/remote-rules', http 
 	return Object.freeze({ sync, getPath });
 };
 
-const { RULES_API_URL, RULES_SOURCE_URL } = process.env;
-const apiUrl = (RULES_API_URL ?? DEFAULT_API_URL).trim();
-const sourceUrl = (RULES_SOURCE_URL ?? DEFAULT_SOURCE_URL).trim().replace(/\/+$/, '');
+const resolveSources = ({ NODE_ENV, RULES_API_URL, RULES_SOURCE_URL }) => {
+	if (NODE_ENV === 'development') return { apiUrl: '', sourceUrl: '' };
+	return {
+		apiUrl: (RULES_API_URL ?? DEFAULT_API_URL).trim(),
+		sourceUrl: (RULES_SOURCE_URL ?? DEFAULT_SOURCE_URL).trim().replace(/\/+$/, ''),
+	};
+};
 
 module.exports = {
-	...createRemoteRules({ apiUrl, sourceUrl }),
+	...createRemoteRules(resolveSources(process.env)),
 	createRemoteRules,
+	resolveSources,
 	isIPOrCIDR,
 	validateExpressions,
 	validateBlocklist,

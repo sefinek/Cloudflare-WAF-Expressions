@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.8.1 - 2027-01-01
+1. **Shorter rules** - repeated conditions in Parts 1, 3 and 5 are now grouped, which leaves more room for `allowlist.txt` and `challengelist.txt` entries under the 4096-character limit. What gets blocked is unchanged ([#15](https://github.com/sefinek/Cloudflare-WAF-Expressions/issues/15)).
+2. **`deleteWAFRules.js` now deletes only the IP list managed by this script** instead of every IP list on the account. It also processes all zones, not just the first 20.
+3. Failed email and Discord alerts are now actually retried, up to 5 attempts with a growing delay. Previously they were lost after the first failure.
+4. The old `CF_IP_LIST_NAME` variable works again. Since the rename, the IP list was not synced when only the old name was set, although the rules still referenced it.
+5. `NODE_ENV=development` makes the script use the local files from `rules/` instead of downloading them.
+
+
 ## v3.8.0 - 2026-12-23
 1. **An outage of SniffCat or AbuseIPDB no longer unblocks their IPs** - the last successfully downloaded copy (`data/ip-sources`) is used instead. If there is no copy yet, the list in Cloudflare is left unchanged.
 2. **Bots verified by Cloudflare are no longer blocked by the IP list** - SniffCat and AbuseIPDB sometimes report IPs of legitimate crawlers, so Part 4 now uses `ip.src in $sefinek_cf_waf and not cf.client.bot`.

@@ -1,6 +1,6 @@
 # Cache rules
 `https://dash.cloudflare.com/<ACCOUNT>/<DOMAIN>/caching/rules`  
-Last updated: 17.09.2026 (DD.MM.YYYY)
+Last updated: 17.09.2026 (D.MM.YYYY)
 
 ## For CDN subdomains and the most popular file extensions
 ```

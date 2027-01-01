@@ -13,14 +13,7 @@
 ## 🔥 Part 1 - Suspicious paths & headers<div id="part1"></div>
 > **Action:** Block
 ```
-(http.referer eq "binance.com") or
-(http.referer eq "bing.com") or
-(http.referer eq "google.com") or
-(http.referer eq "http://n666888.com") or
-(http.referer eq "https://bing.com") or
-(http.referer eq "https://bing.com/") or
-(http.referer eq "https://google.com") or
-(http.referer eq "https://google.com/") or
+(http.referer in {"binance.com" "bing.com" "google.com" "http://n666888.com" "https://bing.com" "https://bing.com/" "https://google.com" "https://google.com/"}) or
 (url_decode(http.request.uri.path, "r") contains "\\") or
 (url_decode(http.request.uri.path, "r") eq "/backup") or
 (url_decode(http.request.uri.path, "r") eq "/git") or
@@ -146,8 +139,18 @@
 > **Action:** Block
 ```
 (cf.verified_bot_category in {"Archiver"}) or
+(
+  http.user_agent eq "" or
+  http.user_agent wildcard "*embeddedbrowser*" or
+  http.user_agent wildcard "*go-http-client*" or
+  http.user_agent wildcard "*headless*"
+) and not (
+  http.host contains "api." or
+  starts_with(http.host, "api-") or
+  http.host contains "cdn." or
+  http.host eq "blocklist.sefinek.net"
+) or
 (http.user_agent contains "   ") or
-(http.user_agent eq "" and not http.host contains "api." and not starts_with(http.host, "api-") and not http.host contains "cdn." and http.host ne "blocklist.sefinek.net") or
 (http.user_agent eq "Mozilla/5.0") or
 (http.user_agent eq "Mozilla/5.0 (Windows NT 10.0; Win64; x64)") or
 (http.user_agent wildcard "*2ip*") or
@@ -172,11 +175,8 @@
 (http.user_agent wildcard "*domcopbot*") or
 (http.user_agent wildcard "*dotbot*") or
 (http.user_agent wildcard "*elevenlabscrawler*") or
-(http.user_agent wildcard "*embeddedbrowser*" and not http.host contains "api." and not starts_with(http.host, "api-") and not http.host contains "cdn." and http.host ne "blocklist.sefinek.net") or
 (http.user_agent wildcard "*globalping*") or
-(http.user_agent wildcard "*go-http-client*" and not http.host contains "api." and not starts_with(http.host, "api-") and not http.host contains "cdn." and http.host ne "blocklist.sefinek.net") or
 (http.user_agent wildcard "*gulperbot*") or
-(http.user_agent wildcard "*headless*" and not http.host contains "api." and not starts_with(http.host, "api-") and not http.host contains "cdn." and http.host ne "blocklist.sefinek.net") or
 (http.user_agent wildcard "*httrack*") or
 (http.user_agent wildcard "*intelx.io*") or
 (http.user_agent wildcard "*internet-structure*") or
@@ -278,49 +278,51 @@
 (url_decode(http.request.uri.path, "r") wildcard "*/wp-admin*") or
 (url_decode(http.request.uri.path, "r") wildcard "*/wp-content*" and not cf.client.bot) or
 (url_decode(http.request.uri.path, "r") wildcard "*/wp-includes*" and not cf.client.bot or http.request.uri.path wildcard "*/wp-json*" and not cf.client.bot or http.request.uri.path wildcard "*/wp-login*" and not cf.client.bot or http.request.uri.path wildcard "*/wp-config*" and not cf.client.bot or http.request.uri.path wildcard "*/xmlrpc*" and not cf.client.bot or http.request.uri.query wildcard "*rest_route=*" and not cf.client.bot) or
-(http.user_agent contains "Windows NT 5" and not cf.client.bot) or
-(http.user_agent wildcard "*android 8*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/101*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/103*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/104*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/112*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/113*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/114*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/118*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/119*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/120*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/73*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/74*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/77*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/78*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/79*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/80*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/81*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/83*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/84*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/85*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/86*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/87*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/88*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/89*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/91*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/92*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/93*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/94*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/95*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/96*" and not cf.client.bot) or
-(http.user_agent wildcard "*chrome/97*" and not cf.client.bot) or
-(http.user_agent wildcard "*crios/121*" and not cf.client.bot) or
-(http.user_agent wildcard "*firefox/114*" and not cf.client.bot) or
-(http.user_agent wildcard "*firefox/118*" and not cf.client.bot) or
-(http.user_agent wildcard "*firefox/62*" and not cf.client.bot) or
-(http.user_agent wildcard "*firefox/76*" and not cf.client.bot) or
-(http.user_agent wildcard "*firefox/77*" and not cf.client.bot) or
-(http.user_agent wildcard "*firefox/79*" and not cf.client.bot) or
-(http.user_agent wildcard "*firefox/83*" and not cf.client.bot) or
-(http.user_agent wildcard "*firefox/84*" and not cf.client.bot)
+(
+  http.user_agent contains "Windows NT 5" or
+  http.user_agent wildcard "*android 8*" or
+  http.user_agent wildcard "*chrome/101*" or
+  http.user_agent wildcard "*chrome/103*" or
+  http.user_agent wildcard "*chrome/104*" or
+  http.user_agent wildcard "*chrome/112*" or
+  http.user_agent wildcard "*chrome/113*" or
+  http.user_agent wildcard "*chrome/114*" or
+  http.user_agent wildcard "*chrome/118*" or
+  http.user_agent wildcard "*chrome/119*" or
+  http.user_agent wildcard "*chrome/120*" or
+  http.user_agent wildcard "*chrome/73*" or
+  http.user_agent wildcard "*chrome/74*" or
+  http.user_agent wildcard "*chrome/77*" or
+  http.user_agent wildcard "*chrome/78*" or
+  http.user_agent wildcard "*chrome/79*" or
+  http.user_agent wildcard "*chrome/80*" or
+  http.user_agent wildcard "*chrome/81*" or
+  http.user_agent wildcard "*chrome/83*" or
+  http.user_agent wildcard "*chrome/84*" or
+  http.user_agent wildcard "*chrome/85*" or
+  http.user_agent wildcard "*chrome/86*" or
+  http.user_agent wildcard "*chrome/87*" or
+  http.user_agent wildcard "*chrome/88*" or
+  http.user_agent wildcard "*chrome/89*" or
+  http.user_agent wildcard "*chrome/91*" or
+  http.user_agent wildcard "*chrome/92*" or
+  http.user_agent wildcard "*chrome/93*" or
+  http.user_agent wildcard "*chrome/94*" or
+  http.user_agent wildcard "*chrome/95*" or
+  http.user_agent wildcard "*chrome/96*" or
+  http.user_agent wildcard "*chrome/97*" or
+  http.user_agent wildcard "*crios/121*" or
+  http.user_agent wildcard "*firefox/114*" or
+  http.user_agent wildcard "*firefox/118*" or
+  http.user_agent wildcard "*firefox/62*" or
+  http.user_agent wildcard "*firefox/76*" or
+  http.user_agent wildcard "*firefox/77*" or
+  http.user_agent wildcard "*firefox/79*" or
+  http.user_agent wildcard "*firefox/83*" or
+  http.user_agent wildcard "*firefox/84*"
+) and not cf.client.bot
 ```
 
 <div align="right">
-    <h4>📥 » Last update: 23.12.2026 (DD.MM.YYYY)</h4>
+    <h4>📥 » Last update: 1.01.2027 (D.MM.YYYY)</h4>
 </div>

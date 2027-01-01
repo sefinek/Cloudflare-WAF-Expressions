@@ -1,6 +1,7 @@
 const { axiosCf, getRequestCfCount, getRequestScCount, getRequestAbCount } = require('../axios.js');
 const expressionParser = require('../../scripts/parseExpressions.js');
 const syncIPList = require('./syncIPList.js');
+const fetchZones = require('./zones.js');
 const { load: loadCache, save: saveCache } = require('../ruleCache.js');
 const remoteRules = require('../remoteRules.js');
 const { PHASE, MAX_EXPRESSION_LENGTH, CUSTOM_LISTS, isManagedDescription, isPartDescription, passthroughRule, buildZoneExpression, getRuleCap } = require('./wafRuleset.js');
@@ -39,18 +40,7 @@ const pickHostIndex = (expressions, action) => {
 const getZones = async (excludedNames = []) => {
 	log('Retrieving all zones from your Cloudflare account...');
 
-	const zones = [];
-	let page = 1;
-
-	while (true) {
-		const { data } = await axiosCf.get('/zones', { params: { page, per_page: 1000 } });
-		if (!data.success) throw new Error(`Failed to fetch zones. ${JSON.stringify(data?.errors)}`);
-
-		zones.push(...data.result);
-
-		if (page >= data.result_info.total_pages) break;
-		page++;
-	}
+	const zones = await fetchZones();
 
 	const active = zones.filter(z => z.status === 'active').length;
 	const paused = zones.filter(z => z.paused).length;

@@ -6,7 +6,7 @@ const path = require('node:path');
 const { mockModule } = require('./helpers/mockModule.js');
 
 const log = mockModule('../data/scripts/log.js', mock.fn());
-const { createRemoteRules, validateExpressions, validateBlocklist, SUPPORTED_FORMAT } = require('../data/services/remoteRules.js');
+const { createRemoteRules, resolveSources, validateExpressions, validateBlocklist, SUPPORTED_FORMAT } = require('../data/services/remoteRules.js');
 
 const SOURCE_URL = 'https://rules.example/rules';
 const BUNDLED = fs.readFileSync(path.join(__dirname, '..', 'rules', 'expressions.md'), 'utf8');
@@ -81,6 +81,26 @@ describe('validateBlocklist', () => {
 			assert.match(validateBlocklist(`1.2.3.4\n${entry}\n`), /invalid entry/);
 		});
 	}
+});
+
+describe('resolveSources', () => {
+	const urls = { RULES_API_URL: ' https://api.example/rules ', RULES_SOURCE_URL: 'https://rules.example/rules/' };
+
+	test('development disables both sources, even when their URLs are set', () => {
+		assert.deepEqual(resolveSources({ ...urls, NODE_ENV: 'development' }), { apiUrl: '', sourceUrl: '' });
+	});
+
+	for (const NODE_ENV of ['production', undefined]) {
+		test(`NODE_ENV=${NODE_ENV} uses the configured URLs`, () => {
+			assert.deepEqual(resolveSources({ ...urls, NODE_ENV }), { apiUrl: 'https://api.example/rules', sourceUrl: 'https://rules.example/rules' });
+		});
+	}
+
+	test('uses the default URLs when none are configured', () => {
+		const { apiUrl, sourceUrl } = resolveSources({});
+		assert.match(apiUrl, /^https:\/\/api\.sefinek\.net\//);
+		assert.match(sourceUrl, /^https:\/\/raw\.githubusercontent\.com\//);
+	});
 });
 
 describe('sync', () => {

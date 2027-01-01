@@ -3,6 +3,7 @@ const { setTimeout: sleep } = require('node:timers/promises');
 const { axiosCf } = require('../axios.js');
 const { load: loadCache, save: saveCache } = require('../ruleCache.js');
 const remoteRules = require('../remoteRules.js');
+const { getIPListName } = require('./ipList.js');
 const fetchSniffCatIPs = require('../sniffcat.js');
 const fetchAbuseIPDBIPs = require('../abuseipdb.js');
 const log = require('../../scripts/log.js');
@@ -14,7 +15,7 @@ const USER_IP_LIST_PATH = 'rules/my-lists/ip-blocklist.txt';
 // Cloudflare's item cap is shared across all custom lists on the account (Free/Pro/Business: 10,000; Enterprise: 500,000)
 const DEFAULT_ITEM_CAP = 10000;
 const ENTERPRISE_ITEM_CAP = 500000;
-const LIST_NAME = process.env.CF_IP_BLOCKLIST_NAME || process.env.CF_IP_LIST_NAME || 'sefinek_cf_waf';
+const LIST_NAME = getIPListName();
 const LIST_SOURCES = [
 	'rules/ip-blocklist.txt',
 	'rules/my-lists/ip-blocklist.txt',
@@ -183,7 +184,7 @@ const readIPs = async (maxListSize, isListEmpty) => {
 	const totalRaw = builtinIPs.length + userIPs.length + sniffcatIPs.length + abuseIPDBIPs.length;
 	const dupes = totalRaw - truncatedCount - merged.length;
 
-	log(`Desired list: ${merged.length} unique IPs (${builtinIPs.length} built-in + ${userIPs.length} custom + ${sniffcatIPs.length} SniffCat + ${abuseIPDBIPs.length} AbuseIPDB${dupes > 0 ? `, ${dupes} duplicates removed` : ''})`);
+	log(`Desired list: ${merged.length} unique IPs (${builtinIPs.length} built-in + ${userIPs.length} custom + ${sniffcatIPs.length} SniffCat + ${abuseIPDBIPs.length} AbuseIPDB${dupes > 0 ? `, ${dupes} ${pluralize(dupes, 'duplicate')} skipped` : ''})`);
 
 	if (truncatedCount > 0) {
 		log(`List size limit exceeded! Combined sources produce ${(totalRaw - dupes).toLocaleString('en-US')} unique IPs, but only ${maxListSize.toLocaleString('en-US')} ${pluralize(maxListSize, 'item')} of your account's shared custom list quota ${maxListSize === 1 ? 'is' : 'are'} available for '${LIST_NAME}'. Dropped the ${truncatedCount.toLocaleString('en-US')} lowest-confidence AbuseIPDB ${pluralize(truncatedCount, 'IP')} to fit - lower ABUSEIPDB_LIMIT and/or raise ABUSEIPDB_CONFIDENCE_MIN in .env to fix this permanently.`, 3);
@@ -193,7 +194,7 @@ const readIPs = async (maxListSize, isListEmpty) => {
 };
 
 module.exports = async () => {
-	if (!process.env.CF_IP_BLOCKLIST_NAME || process.env.CF_IP_BLOCKLIST_NAME === '') {
+	if (!LIST_NAME) {
 		log('CF_IP_BLOCKLIST_NAME is empty - skipping IP list sync', 2);
 		return;
 	}

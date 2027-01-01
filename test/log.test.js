@@ -79,6 +79,29 @@ describe('log.js alert queue', () => {
 		assert.deepEqual(discord.mock.calls[1].arguments[0], [{ type: 3, msg: 'something went wrong' }]);
 	});
 
+	test('retries with a growing delay and drops the alert after 5 failed attempts', async () => {
+		discord.mock.mockImplementation(async () => {
+			throw new Error('webhook removed');
+		});
+
+		log('something went wrong', 3);
+		for (const [index, delay] of [30000, 30000, 60000, 120000, 240000].entries()) {
+			await advance(delay - 1);
+			assert.equal(discord.mock.callCount(), index);
+			await advance(1);
+			assert.equal(discord.mock.callCount(), index + 1);
+		}
+
+		await advance(3600000);
+		assert.equal(discord.mock.callCount(), 5);
+		assert.equal(mailer.mock.callCount(), 1);
+
+		discord.mock.mockImplementation(async () => undefined);
+		log('a later alert', 3);
+		await advance(30000);
+		assert.deepEqual(discord.mock.calls[5].arguments[0], [{ type: 3, msg: 'a later alert' }]);
+	});
+
 	test('flush() waits for an already in-flight send instead of racing it', async () => {
 		let resolveMailer;
 		mailer.mock.mockImplementationOnce(() => new Promise(resolve => { resolveMailer = resolve; }));
